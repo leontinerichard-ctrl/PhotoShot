@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Défi Photo Voyage</title>
+    <link rel="stylesheet" href="./style.css">
+    <style>
+        /* --- TIMER STYLE AVEC BARRE DE PROGRESSION --- */
+        #timer-box {
+            background: #ffffff;
+            border: 2px solid #f1f2f6;
+            border-radius: 14px;
+            display: inline-block;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+            overflow: hidden;
+            width: 85%;
+            max-width: 320px;
+        }
+
+        #timer-display {
+            font-size: 18px;
+            font-weight: bold;
+            color: #ff4757;
+            padding: 12px 15px;
+            text-align: center;
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 5px;
+            background-color: #f1f2f6;
+            position: relative;
+        }
+
+        #progress-bar {
+            width: 100%;
+            height: 100%;
+            background-color: #ff4757;
+            transition: width 1s linear;
+        }
+
+        /* --- CONFIGURATION PANEL --- */
+        .config-section {
+            background: #f1f2f6;
+            padding: 15px;
+            border-radius: 15px;
+            margin: 15px 0;
+            text-align: left;
+        }
+        .config-section label {
+            font-weight: bold;
+            display: block;
+            margin-bottom: 5px;
+            color: #2f3542;
+        }
+        .config-section select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 2px solid #ccc;
+            font-size: 15px;
+        }
+
+        /* --- CORRECTION CENTRAGE FLÈCHE & ROULETTE --- */
+        .wheel-wrapper {
+            position: relative;
+            width: 280px;
+            margin: 30px auto 20px auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .wheel-pointer {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0; 
+            height: 0; 
+            border-left: 14px solid transparent;
+            border-right: 14px solid transparent;
+            border-top: 24px solid #FF4757;
+            z-index: 20;
+            filter: drop-shadow(0px 2px 4px rgba(0,0,0,0.15));
+        }
+
+        .wheel-container {
+            width: 280px;
+            height: 280px;
+            border: 6px solid #4a4a4a;
+            border-radius: 50%;
+            overflow: hidden;
+            background: conic-gradient(
+                #FFB7B2 0deg 18deg,   #FFDAC1 18deg 36deg,  #E2F0CB 36deg 54deg,  #B5EAD7 54deg 72deg,
+                #C7CEEA 72deg 90deg,   #FFB7B2 90deg 108deg, #FFDAC1 108deg 126deg,#E2F0CB 126deg 144deg,
+                #B5EAD7 144deg 162deg, #C7CEEA 162deg 180deg,#FF9AA2 180deg 198deg,#FFB7B2 198deg 216deg,
+                #FFDAC1 216deg 234deg, #E2F0CB 234deg 252deg,#B5EAD7 252deg 270deg,#C7CEEA 270deg 288deg,
+                #E8EAFF 288deg 306deg, #FFC6FF 306deg 324deg,#BDB2FF 324deg 342deg,#CAFFBF 342deg 360deg
+            );
+            transition: transform 4s cubic-bezier(0.1, 0.8, 0.1, 1);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+        }
+        
+        /* --- CORRECTION POSITION DES CARTES DE VOTE --- */
+        .vote-card {
+            background: white;
+            border: 2px solid #e1e8ed;
+            border-radius: 20px;
+            padding: 15px;
+            padding-bottom: 70px; 
+            margin-bottom: 25px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.04);
+            position: relative; 
+        }
+
+        .vote-card.no-btn {
+            padding-bottom: 15px; 
+        }
+
+        .vote-author {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2f3542;
+            margin-bottom: 12px;
+        }
+
+        .mini-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .mini-grid img {
+            width: 100%;
+            height: 80px;
+            object-fit: cover;
+            border-radius: 8px;
+            background: #f1f2f6;
+        }
+
+        /* --- BOUTON ROUGE FIXÉ ET CENTRÉ EN BAS DE LA CARTE --- */
+        .vote-btn {
+            position: absolute;
+            bottom: 15px;
+            left: 5%;
+            width: 90%; 
+            background-color: #ff4757;
+            color: white;
+            border: none;
+            padding: 12px 0;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 10px rgba(255, 71, 87, 0.3);
+            text-align: center;
+        }
+
+        .vote-btn.voted {
+            background-color: #2ed573;
+            box-shadow: 0 4px 10px rgba(46, 213, 115, 0.3);
+        }
+
+        /* --- STYLES INTERACTIFS DU PODIUM --- */
+        .podium-box {
+            background: #ffffff;
+            border: 3px solid #ff4757;
+            padding: 25px 20px;
+            border-radius: 20px;
+            margin-top: 20px;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(255, 71, 87, 0.2);
+            overflow: hidden;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.7); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .podium-rank {
+            font-size: 18px;
+            font-weight: bold;
+            margin: 15px 0;
+            padding: 15px;
+            border-radius: 15px;
+            background: #f8f9fa;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+        }
+
+        .rank-0 {
+            background: linear-gradient(135deg, #ffeaa7, #f1c40f);
+            color: #2f3542;
+            font-size: 22px;
+            transform: scale(1.05);
+            box-shadow: 0 6px 15px rgba(241, 196, 15, 0.4);
+        }
+        .rank-1 { background: linear-gradient(135deg, #f1f2f6, #d2dae2); }
+        .rank-2 { background: linear-gradient(135deg, #fad390, #e67e22); color: white; }
+
+        .confetti-container {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+        @keyframes fall {
+            0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(300px) rotate(360deg); opacity: 0; }
+        }
+        .confetti {
+            position: absolute;
+            width: 8px; height: 15px;
+            background: #ff4757;
+            animation: fall 2.5s linear infinite;
+        }
+
+        .input-styled {
+            padding: 12px; 
+            font-size: 16px; 
+            border-radius: 10px; 
+            border: 2px solid #ccc; 
+            width: 75%; 
+            text-align: center;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+  <!-- Scripts Firebase nécessaires pour le jeu -->
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+<body>
+
+<div class="container">
+    <h1>📸 Défi Photo Voyage</h1>
+    
+    <!-- Étape 1 : Pseudo et Configurations -->
+    <div id="step-group">
+        <h3>👋 Bienvenue ! Entre ton pseudo :</h3>
+        <input type="text" id="player-pseudo" placeholder="Ton super pseudo 🌟" class="input-styled">
+        
+        <h3>Avec qui joues-tu aujourd'hui ?</h3>
+        <select id="group-type">
+            <option value="famille">En Famille 👨‍👩‍👧‍👦</option>
+            <option value="amis">Entre Amis 🥳</option>
+            <option value="couple">En Couple ❤️</option>
+        </select>
+
+        <div class="config-section">
+            <label for="game-timer">⏱️ Durée du chrono :</label>
+            <select id="game-timer">
+                <option value="none">Aucun chrono 🌍</option>
+                <option value="60">1 minute ⏱️</option>
+                <option value="600">10 minutes ⏳</option>
+                <option value="1800">30 minutes 🕒</option>
+                <option value="3600">1 heure ⏰</option>
+                <option value="86400">24 heures 📅</option>
+            </select>
+        </div>
+
+        <div class="config-section">
+            <label for="grid-size">🖼️ Nombre de photos requises :</label>
+            <select id="grid-size">
+                <option value="4">4 Photos 📇</option>
+                <option value="6" selected>6 Photos 🖼️</option>
+                <option value="9">9 Photos 🗂️</option>
+            </select>
+        </div>
+
+        <br>
+        <button onclick="createRoom()">Créer une partie ➕</button>
+        <p>ou</p>
+        <input type="number" id="join-code" placeholder="Code à 4 chiffres" class="input-styled"><br>
+        <button onclick="joinRoom()">Rejoindre la partie ➡️</button>
+    </div>
+
+    <!-- Étape 1.5 : Lobby -->
+    <div id="step-lobby" style="display:none;">
+        <h3 id="room-id-display">Code de la partie : ----</h3>
+        <p>Attente des autres joueurs...</p>
+        <div id="host-controls">
+            <button onclick="startWheelStep()">Tout le monde est là ! 🚀</button>
+        </div>
+    </div>
+
+    <!-- Étape 2 : La Roulette -->
+    <div id="step-wheel" style="display:none;">
+        <h3>Lance la roulette pour le thème !</h3>
+        <div class="wheel-wrapper">
+            <div class="wheel-pointer"></div>
+            <div class="wheel-container" id="wheel"></div>
+        </div>
+        <button id="spin-btn" onclick="spinWheel()">Tourner la roulette 🎲</button>
+        <div class="result-box" id="result"></div>
+        <br>
+        <button id="go-grid-btn" style="display:none;" onclick="nextStep('step-game')">Créer mon tableau</button>
+    </div>
+
+    <!-- Étape 3 : Le Tableau de Photos + Chrono -->
+    <div id="step-game" style="display:none;">
+        <div id="timer-box" style="display:none;">
+            <div id="timer-display">⏱️ Temps restant : --:--</div>
+            <div class="progress-container">
+                <div id="progress-bar"></div>
+            </div>
+        </div>
+        
+        <h2 id="game-theme-title">Thème actuel</h2>
+        <p id="game-instructions">Ajoute tes photos et valide ton œuvre !</p>
+        
+        <div class="photo-grid" id="grid">
+            <!-- Créé en JS -->
+        </div>
+    </div>
+
+    <!-- Étape 4 : La Galerie de Vote -->
+    <div id="step-vote" style="display:none;">
+        <h2>👀 Place aux votes !</h2>
+        <p>Découvre l'assemblage des autres joueurs et vote pour ton préféré !</p>
+        <div id="vote-zone"></div>
+        <br>
+        <button onclick="showPodium()" style="background-color: #2f3542; width: 100%; font-size: 16px; padding: 15px; color: white; border: none; border-radius: 10px; cursor: pointer;">Clôturer les votes & voir le Podium 🥇</button>
+    </div>
+
+    <!-- Étape 5 : Le Podium Final -->
+    <div id="step-podium" style="display:none;">
+        <div id="podium-area" class="podium-box">
+            <div class="confetti-container" id="confettis"></div>
+            <h2 style="font-size: 26px; margin-bottom: 20px; z-index: 2; position: relative;">🏆 Classement Final 🏆</h2>
+            <div id="podium-list" style="z-index: 2; position: relative;"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+// AJOUT DE 20 NOUVEAUX THÈMES VARIÉS
+const themes = [
+    { title: "Guerre des Couleurs 🎨", desc: "Trouve un max d'éléments de la couleur tirée au sort !" },
+    { title: "Veux-tu être ma rose ? 🌹", desc: "La plus belle fleur, plante ou déclaration romantique du coin." },
+    { title: "Choc Culturel 🏛️", desc: "Un monument historique, une architecture locale bizarre ou une statue stylée." },
+    { title: "Alerte aux Mélocots ! 🍑", desc: "Pêches, abricots ou juste le fruit local le plus juteux du marché." },
+    { title: "Coquillages et Crustacés 🐚", desc: "Sur la plage abandonnée... Trouve un habitant de la mer ou son abri." },
+    { title: "Safari Photo (Faune) 🐾", desc: "Un oiseau, un chat de ruelle, un lézard... Chasse les animaux locaux !" },
+    { title: "Les Héros de la Mer ⚓", desc: "Pêcheur, marin, poissonnier... Mets à l'honneur les métiers maritimes." },
+    { title: "Le Vieil Homme et la Mer 🌊", desc: "Une photo poétique qui capture l'immensité de l'océan ou un instant nostalgique." },
+    { title: "Maman les p'tits bateaux ⛵", desc: "Ça flotte sur l'eau ! Trouve la plus belle embarcation du port." },
+    { title: "L'Ombre du Chasseur 👥", desc: "Joue avec le soleil pour faire la silhouette ou l'ombre la plus stylée." },
+    { title: "Le Reflet Magique 🪞", desc: "Dans une flaque d'eau, une vitrine ou un miroir, montre-nous ton double." },
+    { title: "Le Sourire du Coin 😁", desc: "Prends en photo la joie locale (un commerçant sympa, un ami qui rigole...)." },
+    { title: "Coucher de Soleil VIP 🌅", desc: "Le ciel prend feu, capture le plus beau dégradé de la fin de journée." },
+    { title: "Panneau Rigolo 🪧", desc: "Une traduction ratée, un panneau de signalisation bizarre ou un nom de rue drôle." },
+    { title: "Le Truc Insolite ☀️", desc: "Un objet ou une situation totalement improbable que tu n'as jamais vus ailleurs." },
+    { title: "À Table ! 🍕", desc: "La spécialité culinaire locale qui donne le plus faim (ou qui fait le plus peur)." },
+    { title: "Alerte Nostalgie 🏛️", desc: "Trouve l'objet ou le bâtiment qui a l'air d'avoir survécu à trois siècles." },
+    { title: "Ça roule pour toi 🚲", desc: "Un moyen de transport local typique, marquant ou complètement déglingué." },
+    { title: "Vert comme Nature 🌿", desc: "Le coin de verdure le plus sauvage, une jungle urbaine ou une feuille géante." },
+    { title: "Le Détail Caché🔍", desc: "Un petit élément minuscule de la ville que personne ne remarque jamais." },
+    
+    // Nouveaux thèmes ajoutés :
+    { title: "L'Art de Rue 🎨", desc: "Un graffiti stylé, une fresque géante ou un trompe-l'œil surprenant." },
+    { title: "Le Roi du Camouflage 🦎", desc: "Trouve un objet ou un insecte qui se fond parfaitement dans le décor." },
+    { title: "Texture & Matière 🪵", desc: "Zoom sur du vieux bois, de la pierre taillée, de la rouille ou du tissu local." },
+    { title: "Prendre de la hauteur ⛰️", desc: "Le point de vue le plus haut accessible à pied, montre-nous l'horizon !" },
+    { title: "Le Gardien des Lieux 🐕", desc: "Un animal qui semble surveiller sa maison, sa boutique ou sa rue." },
+    { title: "Une Histoire de Portes 🚪", desc: "Trouve la porte ou la fenêtre la plus colorée, ancienne ou mystérieuse." },
+    { title: "Lumière Divine ✨", desc: "Capture un rayon de soleil traversant les arbres, les nuages ou un bâtiment." },
+    { title: "Génération Locale 👵", desc: "Une scène de vie authentique montrant des habitants qui discutent ou travaillent." },
+    { title: "À Contre-Courant 💧", desc: "De l'eau en mouvement : une cascade, une fontaine ou des vagues qui se brisent." },
+    { title: "Objet Perdu 🎒", desc: "Un parapluie oublié, une chaussure seule, un jouet abandonné... Raconte son histoire." },
+    { title: "L'Heure du Café ☕", desc: "La plus belle terrasse, une jolie tasse de café ou un moment de détente au bar." },
+    { title: "Symétrie Parfaite 📐", desc: "Aligne-toi bien et prends une photo parfaitement équilibrée de gauche à droite." },
+    { title: "Souvenir Kitsch 🛍️", desc: "Trouve l'objet le plus cliché ou amusant dans une boutique de souvenirs." },
+    { title: "Au Bout du Chemin 🛣️", desc: "Une perspective d'une ruelle vide, d'une route ou d'un sentier qui s'éloigne." },
+    { title: "Fashion Victim 🕶️", desc: "Le look, le chapeau ou l'accessoire vestimentaire le plus improbable croisé aujourd'hui." },
+    { title: "Le Choc des Époques 🏢", desc: "Un contraste saisissant entre du très moderne et du très ancien côte à côte." },
+    { title: "Ambiance Marché 🥖", desc: "Des étals colorés, des épices, du fromage ou l'effervescence du marché local." },
+    { title: "Une Touche de Jaune 💛", desc: "Rien d'autre que du jaune ! Un vélo, un mur, un vêtement... Il faut que ça pète !" },
+    { title: "Comme un Oiseau 🐦", desc: "Prends une photo en orientant ton objectif directement vers le ciel ou la cime des arbres." },
+    { title: "Monochrome Absolu 🖤", desc: "Une photo qui joue à fond sur une seule couleur dominante ou une ambiance très sombre." }
+];
+// Vos configurations Firebase
+const firebaseConfig = {
+  apiKey: "AIzaSyBxBcR1ZKYn1Bq0m-scHMdtE7NwRFm2reU",
+  authDomain: "sixdecoeur-efdf9.firebaseapp.com",
+  projectId: "sixdecoeur-efdf9",
+  storageBucket: "sixdecoeur-efdf9.firebasestorage.app",
+  messagingSenderId: "816315351009",
+  appId: "1:816315351009:web:cc372458aeaa7a9ab45ca0"
+};
+
+const app = firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+let chosenTheme = null;
+let isHost = false;
+let photoCount = 0;
+let playerPseudo = "Joueur anonyme";
+let playersScores = [];
+let myPhotos = []; 
+
+let maxPhotos = 6;
+let initialTime = null; 
+let timeRemaining = null; 
+let timerInterval = null;
+
+function nextStep(stepId) {
+    if (stepId !== 'step-game' && timerInterval) {
+        clearInterval(timerInterval);
+    }
+
+    document.getElementById('step-group').style.display = 'none';
+    document.getElementById('step-lobby').style.display = 'none';
+    document.getElementById('step-wheel').style.display = 'none';
+    document.getElementById('step-game').style.display = 'none';
+    document.getElementById('step-vote').style.display = 'none';
+    document.getElementById('step-podium').style.display = 'none';
+    document.getElementById(stepId).style.display = 'block';
+    
+    if(stepId === 'step-game' && chosenTheme) {
+        document.getElementById('game-theme-title').innerHTML = `
+            ${chosenTheme.title}<br>
+            <span style="font-size:14px; font-weight:normal; color:#666;">${chosenTheme.desc}</span>
+        `;
+        document.getElementById('game-instructions').innerText = `Ajoute tes ${maxPhotos} plus belles photos et valide ton œuvre !`;
+        initGrid();
+        startTimerLogic();
+    }
+    if(stepId === 'step-vote') {
+        initVoteZone();
+    }
+}
+
+function getConfigs() {
+    const input = document.getElementById('player-pseudo').value.trim();
+    if(input) playerPseudo = input;
+    
+    maxPhotos = parseInt(document.getElementById('grid-size').value);
+    const timerValue = document.getElementById('game-timer').value;
+    
+    if (timerValue === 'none') {
+        timeRemaining = null;
+        initialTime = null;
+    } else {
+        timeRemaining = parseInt(timerValue);
+        initialTime = parseInt(timerValue);
+    }
+
+    playersScores = [
+        { id: 'you', name: playerPseudo, votes: 0, isYou: true },
+        { id: 'marie', name: "Marie ✨", votes: 3, isYou: false },
+        { id: 'lucas', name: "Lucas 🚗", votes: 2, isYou: false }
+    ];
+}
+
+function createRoom() { getConfigs(); isHost = true; nextStep('step-lobby'); document.getElementById('room-id-display').innerText = "Code de la partie : " + Math.floor(1000 + Math.random() * 9000); }
+function joinRoom() { getConfigs(); isHost = false; nextStep('step-lobby'); document.getElementById('room-id-display').innerText = "Partie rejointe !"; }
+function startWheelStep() { nextStep('step-wheel'); if (!isHost) document.getElementById('spin-btn').style.display = 'none'; }
+
+function spinWheel() {
+    const wheel = document.getElementById('wheel');
+    if(document.getElementById('spin-btn')) document.getElementById('spin-btn').disabled = true;
+    const randomDeg = Math.floor(Math.random() * 360) + 1800; 
+    wheel.style.transform = `rotate(${randomDeg}deg)`;
+    setTimeout(() => {
+        chosenTheme = themes[Math.floor(Math.random() * themes.length)];
+        document.getElementById('result').innerHTML = `<div>🎉 ${chosenTheme.title}</div><div style="font-size:15px; font-weight:normal; margin-top:5px; color:#555;">${chosenTheme.desc}</div>`;
+        document.getElementById('result').style.display = 'block';
+        document.getElementById('go-grid-btn').style.display = 'inline-block';
+    }, 4000);
+}
+
+function initGrid() {
+    const grid = document.getElementById('grid');
+    grid.innerHTML = ""; photoCount = 0; myPhotos = [];
+    
+    for (let i = 1; i <= maxPhotos; i++) {
+        const slot = document.createElement('div');
+        slot.className = 'photo-slot';
+        slot.id = `slot-${i}`;
+        slot.innerHTML = `<span>📷 Photo ${i}</span><input type="file" accept="image/*" onchange="previewImage(this, ${i-1})">`;
+        grid.appendChild(slot);
+    }
+    const actionArea = document.createElement('div');
+    actionArea.id = "action-area";
+    actionArea.style.gridColumn = "span 2";
+    actionArea.innerHTML = `<button id="validate-btn" style="background-color: #2ed573; display:none;" onclick="nextStep('step-vote')">Voir les tableaux & voter ! 🗳️</button>`;
+    grid.appendChild(actionArea);
+}
+
+function previewImage(input, index) {
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const slot = input.parentElement;
+            if(!slot.classList.contains('filled')) { slot.classList.add('filled'); photoCount++; }
+            slot.innerHTML = `<img src="${e.target.result}">`;
+            myPhotos[index] = e.target.result;
+            if(photoCount === maxPhotos) document.getElementById('validate-btn').style.display = 'inline-block';
+        }
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+
+function startTimerLogic() {
+    const timerBox = document.getElementById('timer-box');
+    const progressBar = document.getElementById('progress-bar');
+    
+    if (timeRemaining === null) {
+        timerBox.style.display = 'none';
+        return;
+    }
+
+    timerBox.style.display = 'inline-block';
+    updateTimerText();
+    progressBar.style.width = "100%";
+
+    timerInterval = setInterval(() => {
+        timeRemaining--;
+        updateTimerText();
+
+        let percentage = (timeRemaining / initialTime) * 100;
+        progressBar.style.width = `${percentage}%`;
+
+        if (timeRemaining <= 0) {
+            clearInterval(timerInterval);
+            alert("⏰ Temps écoulé ! Vos photos actuelles ont été enregistrées.");
+            nextStep('step-vote');
+        }
+    }, 1000);
+}
+
+function updateTimerText() {
+    const hrs = Math.floor(timeRemaining / 3600);
+    const mins = Math.floor((timeRemaining % 3600) / 60);
+    const secs = timeRemaining % 60;
+
+    let text = "";
+    if (hrs > 0) {
+        text = `${hrs}h ${mins.toString().padStart(2, '0')}m`;
+    } else {
+        text = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
+    document.getElementById('timer-display').innerText = `⏱️ Temps restant : ${text}`;
+}
+
+function initVoteZone() {
+    const zone = document.getElementById('vote-zone');
+    zone.innerHTML = "";
+
+    let youCard = document.createElement('div');
+    youCard.className = "vote-card no-btn";
+    let youGridHTML = "";
+    for(let i=0; i<maxPhotos; i++) {
+        if(myPhotos[i]) {
+            youGridHTML += `<img src="${myPhotos[i]}">`;
+        } else {
+            youGridHTML += `<div style="width:100%; height:80px; background:#000; border-radius:8px;"></div>`;
+        }
+    }
+    youCard.innerHTML = `
+        <div class="vote-author">🖼️ Tableau de ${playerPseudo} (Toi)</div>
+        <div class="mini-grid" style="grid-template-columns: repeat(${maxPhotos === 4 ? 2 : 3}, 1fr);">${youGridHTML}</div>
+        <p style="text-align:center; color:#2ed573; font-weight:bold; font-size:14px; margin-top:5px;">✨ Ton chef-d'œuvre est en ligne !</p>
+    `;
+    zone.appendChild(youCard);
+
+    const mockPlayers = [
+        { id: 'marie', name: "Marie ✨", sigStart: 10 },
+        { id: 'lucas', name: "Lucas 🚗", sigStart: 20 }
+    ];
+
+    mockPlayers.forEach((p) => {
+        let card = document.createElement('div');
+        card.className = "vote-card";
+        
+        let gridHTML = "";
+        for(let i=1; i<=maxPhotos; i++) {
+            gridHTML += `<img src="https://picsum.photos/200?sig=${p.sigStart + i}">`;
+        }
+        
+        card.innerHTML = `
+            <div class="vote-author">🖼️ Tableau de ${p.name}</div>
+            <div class="mini-grid" style="grid-template-columns: repeat(${maxPhotos === 4 ? 2 : 3}, 1fr);">${gridHTML}</div>
+            <button class="vote-btn" onclick="toggleVote(this, '${p.id}', '${p.name}')">Voter pour ${p.name} ❤️</button>
+        `;
+        zone.appendChild(card);
+    });
+}
+
+function toggleVote(btn, playerId, playerName) {
+    let player = playersScores.find(p => p.id === playerId);
+    if(btn.classList.contains('voted')) {
+        btn.classList.remove('voted');
+        btn.innerText = `Voter pour ${playerName} ❤️`;
+        player.votes--;
+    } else {
+        const allButtons = document.querySelectorAll('.vote-btn');
+        allButtons.forEach(b => {
+            if(b !== btn && b.classList.contains('voted')) {
+                b.click(); 
+            }
+        });
+        btn.classList.add('voted');
+        btn.innerText = `Voté pour ${playerName} ! ✅`;
+        player.votes++;
+    }
+}
+
+function showPodium() {
+    nextStep('step-podium');
+    playersScores.sort((a, b) => b.votes - a.votes);
+    const podiumList = document.getElementById('podium-list');
+    podiumList.innerHTML = "";
+    
+    playersScores.forEach((player, index) => {
+        let medal = "🥉 3ème Place";
+        if(index === 0) medal = "🥇 GRAND GAGNANT";
+        if(index === 1) medal = "🥈 2ème Place";
+        
+        const row = document.createElement('div');
+        row.className = `podium-rank rank-${index}`;
+        if(player.isYou) row.style.border = "3px dashed #2ed573";
+        
+        row.innerHTML = `
+            <span>${medal} : <strong>${player.name}</strong> ${player.isYou ? '(Toi)' : ''}</span>
+            <span style="font-size: 16px; background: rgba(0,0,0,0.1); padding: 4px 10px; border-radius: 10px;">📊 ${player.votes} vote(s)</span>
+        `;
+        podiumList.appendChild(row);
+    });
+    createConfettis();
+}
+
+function createConfettis() {
+    const container = document.getElementById('confettis');
+    container.innerHTML = "";
+    const colors = ['#FFB7B2', '#FFDAC1', '#E2F0CB', '#B5EAD7', '#C7CEEA', '#FF4757'];
+    for (let i = 0; i < 40; i++) {
+        const confetti = document.createElement('div');
+        confetti.className = 'confetti';
+        confetti.style.left = Math.random() * 100 + '%';
+        confetti.style.top = Math.random() * -20 + 'px';
+        confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        confetti.style.animationDelay = Math.random() * 2 + 's';
+        confetti.style.transform = `rotate(${Math.random() * 360}deg)`;
+        container.appendChild(confetti);
+    }
+}
+</script>
+</body>
+</html>
