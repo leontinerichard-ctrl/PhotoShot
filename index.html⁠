@@ -655,6 +655,6 @@ function createConfettis() {
         container.appendChild(confetti);
     }
 }
-</script>
+</script> 
 </body>
 </html>
